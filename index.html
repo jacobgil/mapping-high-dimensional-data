@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A century of maps</title>
+<meta name="claude:search" content="An animated science-fiction style film about the history of dimensionality reduction, from principal components in 1901 to today. It plays by itself with generated music, or step by step with the arrow keys. Glowing point clouds float in space above a grid and are printed onto flat sheets as maps. Also known as a data visualisation explainer or interactive presentation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a short science-fiction film, fast and wide; the data is the light source
+   IDEA  a starship's map room: points of light float above a glowing sheet, each method prints them onto it
+   PICTURE the 3-D stage itself, full screen; captions and instrument readouts lie over it
+   COLOUR near-black space, ice-white ink, one neon accent per era (cyan, amber, blue, violet, gold)
+   TYPE  Michroma for years and titles, Chakra Petch for the voice, IBM Plex Mono for readouts
+   LAYOUT stage fills the screen; year and readouts top left, verdict lights top right, caption bottom left, controls bottom */
+:root {
+  --ground: #01040a; --ink: #eaf6ff; --soft: #9db4c8; --dim: #62788c; --line: rgba(140, 220, 255, 0.22);
+  --era: #37e0ff; --yes: #5cf2a5; --no: #ff6a5c;
+  --display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif; --voice: 'Chakra Petch', 'IBM Plex Sans', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--ground); color: var(--ink); font-family: var(--body); overflow: hidden; }
+#stage { position: relative; height: 100%; overflow: hidden; }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#ov { cursor: pointer; }
+.gut { padding-left: max(4vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(4vw, 16px, env(safe-area-inset-right, 0px)); }
+
+#hud { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px); pointer-events: none; }
+#era { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+#era-year { font-family: var(--display); font-size: clamp(22px, 3vw, 38px); line-height: 1; color: var(--era); text-shadow: 0 0 18px var(--era); }
+#era-name { font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft); }
+#tele { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; color: var(--era); }
+#tele span { opacity: 0; animation: type 0.35s steps(8) forwards; }
+@keyframes type { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 0.9; clip-path: inset(0 0 0 0); } }
+#verdict { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.light { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); border: 1px solid var(--line); border-radius: 3px; padding: 5px 11px 5px 6px; background: rgba(1, 4, 10, 0.6); }
+.light i { font-style: normal; width: 20px; height: 20px; border-radius: 2px; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: rgba(241, 238, 228, 0.08); color: var(--dim); }
+.light[data-v="yes"] { color: var(--ink); border-color: var(--yes); box-shadow: 0 0 14px rgba(92, 242, 165, 0.35); } .light[data-v="yes"] i { background: var(--yes); color: #062014; }
+.light[data-v="no"] { color: var(--ink); border-color: var(--no); box-shadow: 0 0 14px rgba(255, 106, 92, 0.35); } .light[data-v="no"] i { background: var(--no); color: #2a0a04; }
+.light[data-v="part"] { color: var(--ink); } .light[data-v="part"] i { background: var(--soft); color: #14131f; }
+
+#cards { position: absolute; right: 0; top: 96px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.card { margin: 0; display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-left: 2px solid var(--era); padding: 8px 14px 8px 12px; background: rgba(1, 4, 10, 0.65); }
+.card .mono { font-family: var(--display); font-size: 15px; width: 46px; height: 46px; border-radius: 2px; border: 1px solid var(--era); color: var(--era); display: grid; place-items: center; flex: none; }
+.card figcaption { display: flex; flex-direction: column; font-family: var(--mono); font-size: 12px; color: var(--soft); line-height: 1.35; }
+.card b { font-family: var(--voice); font-weight: 600; font-size: 18px; color: var(--ink); }
+
+#text { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); pointer-events: none; opacity: 0; }
+#text.in { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); letter-spacing: 0.06em; } to { opacity: 1; transform: none; letter-spacing: 0; } }
+#text p { margin: 0; max-width: 34em; text-wrap: balance; }
+#cap { font-family: var(--voice); font-weight: 500; font-size: clamp(23px, 3vw, 40px); line-height: 1.12; text-shadow: 0 2px 24px rgba(1, 4, 10, 0.95); }
+#text.big #cap { font-weight: 600; font-size: clamp(30px, 5vw, 66px); max-width: 16em; line-height: 1.04; text-shadow: 0 0 30px rgba(55, 224, 255, 0.45); }
+#sub { margin-top: 10px !important; font-size: clamp(15px, 1.3vw, 17px); line-height: 1.45; color: var(--soft); max-width: 46em !important; text-shadow: 0 1px 12px rgba(7, 10, 23, 0.95); }
+#math { margin-top: 12px !important; font-family: var(--mono); font-size: clamp(14px, 1.3vw, 17px); color: var(--era); }
+#cite { margin-top: 12px !important; font-size: 13px; line-height: 1.5; color: var(--dim); max-width: 52em !important; }
+
+#poster { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); pointer-events: none;
+  background: linear-gradient(180deg, rgba(1, 4, 10, 0) 30%, rgba(1, 4, 10, 0.85) 78%); }
+#poster h1 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 5vw, 66px); line-height: 1.08; letter-spacing: 0.01em; text-transform: uppercase; margin: 0; max-width: 13em; text-wrap: balance; text-shadow: 0 0 34px rgba(55, 224, 255, 0.5); }
+#poster p { margin: 16px 0 22px; font-size: clamp(15px, 1.4vw, 18px); line-height: 1.45; color: var(--soft); max-width: 36em; }
+#poster .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.go { background: var(--era); color: #01121a; border: 0; border-radius: 3px; padding: 13px 26px; font-family: var(--mono); font-weight: 500; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; box-shadow: 0 0 26px rgba(55, 224, 255, 0.55); }
+.note { font-size: 13px; color: var(--dim); }
+
+#bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding-top: 10px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: linear-gradient(180deg, rgba(1, 4, 10, 0), rgba(1, 4, 10, 0.92) 60%); }
+#bar button { background: rgba(140, 220, 255, 0.06); border: 1px solid var(--line); border-radius: 3px; padding: 7px 12px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+#bar button:hover { background: rgba(140, 220, 255, 0.18); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#chapters { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+#chapters button { display: flex; gap: 6px; align-items: baseline; border-color: transparent; background: transparent; color: var(--soft); }
+#chapters button span { font-family: var(--display); font-size: 11px; color: var(--c); }
+#chapters button[aria-current="true"] { border-color: var(--c); color: var(--ink); background: rgba(241, 238, 228, 0.07); }
+#hint { position: absolute; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); font-size: 13px; color: var(--soft); pointer-events: none; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+#end { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7, 10, 23, 0.72); text-align: center; }
+#end h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(24px, 3.6vw, 44px); margin: 0 0 12px; }
+#intro { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
+#intro-year { font-family: var(--display); font-size: clamp(64px, 17vw, 240px); line-height: 1; color: var(--ink); text-shadow: 0 0 40px var(--era), 0 0 110px var(--era); font-variant-numeric: tabular-nums; }
+#intro-name { margin-top: 14px; font-family: var(--mono); font-size: clamp(12px, 1.5vw, 18px); letter-spacing: 0.42em; text-transform: uppercase; color: var(--era); }
+#end p { color: var(--soft); margin: 0 0 20px; max-width: 30em; line-height: 1.5; }
+#nogl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: var(--ground); }
+
+@media (max-width: 700px) {
+  #era-name { display: none; } .light { font-size: 12px; padding: 4px 9px 4px 5px; } .light i { width: 19px; height: 19px; }
+  #cards { top: 84px; } .card .mono { width: 38px; height: 38px; font-size: 20px; } .card b { font-size: 17px; } .card figcaption { font-size: 12px; }
+  #text { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); }
+  #bar .wide { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #text.in, #hint { animation: none; opacity: 1; } }
+/* Type, second pass: one Futura-like family (Jost), set the way film titles are: light, wide capitals for titles
+   and years, plain sentence-case for everything spoken. No glows on text. */
+:root { --display: 'Jost', 'Futura', 'Century Gothic', sans-serif; --voice: 'Jost', 'Futura', 'Century Gothic', sans-serif; --body: 'Jost', 'Futura', 'Century Gothic', sans-serif; }
+body { font-family: var(--body); }
+#tele { display: none; }
+#era-year { font-weight: 300; font-size: clamp(22px, 2.6vw, 34px); letter-spacing: 0.08em; text-shadow: none; }
+#era-name { font-family: var(--body); font-size: 13px; letter-spacing: 0.22em; }
+.light { font-family: var(--body); font-size: 14px; letter-spacing: 0.01em; text-transform: none; border-radius: 999px; padding: 5px 14px 5px 6px; }
+.light i { border-radius: 50%; }
+.light[data-v="yes"], .light[data-v="no"] { box-shadow: none; }
+.card { border: 0; border-left: 1px solid var(--era); background: rgba(1, 4, 10, 0.5); }
+.card .mono { font-weight: 300; font-size: 17px; letter-spacing: 0.06em; border-radius: 50%; }
+.card figcaption { font-family: var(--body); font-size: 13px; }
+.card b { font-weight: 500; font-size: 18px; }
+#cap { font-weight: 400; font-size: clamp(22px, 2.7vw, 38px); line-height: 1.16; letter-spacing: 0; max-width: 24em; }
+#sub { font-size: clamp(15px, 1.35vw, 19px); line-height: 1.4; max-width: 44em !important; text-wrap: pretty !important; color: #b9c9d8; }
+#text.in { animation: rise 0.5s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#text.big #cap { font-weight: 300; font-size: clamp(28px, 4.4vw, 60px); line-height: 1.1; text-shadow: 0 2px 24px rgba(1, 4, 10, 0.95); }
+#poster h1 { font-weight: 200; font-size: clamp(26px, 4.6vw, 62px); letter-spacing: 0.16em; line-height: 1.16; text-shadow: none; }
+#poster p { font-size: 17px; }
+.go { font-family: var(--body); font-weight: 500; font-size: 15px; letter-spacing: 0.2em; background: var(--ink); color: #01040a; border-radius: 999px; box-shadow: none; }
+#bar button { font-family: var(--body); font-size: 13px; letter-spacing: 0.04em; text-transform: none; border-radius: 999px; background: transparent; }
+#chapters button span { font-weight: 400; font-size: 13px; letter-spacing: 0.04em; }
+#end h2 { font-weight: 200; letter-spacing: 0.16em; }
+#intro-year { font-weight: 200; letter-spacing: 0.06em; text-shadow: 0 0 60px var(--era); }
+#intro-name { font-family: var(--body); letter-spacing: 0.5em; }
+.credit { font-size: 13px; color: var(--soft); opacity: 0.8; margin: 14px 0 0; letter-spacing: 0.02em; }
+#end .credit { margin-top: 22px; }
+#math { white-space: pre-line; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="ov" aria-label="The film's stage. Click to advance."></canvas>
+
+  <header id="hud" class="gut" hidden>
+    <div><div id="era"><span id="era-year"></span><span id="era-name"></span></div><div id="tele" aria-hidden="true"></div></div>
+    <div id="verdict">
+      <div class="light" id="v-near" data-name="Local structure: neighbours in the data are neighbours on the map" data-v=""><i></i>Local structure</div>
+      <div class="light" id="v-far" data-name="Global structure: the arrangement of groups and large distances is kept" data-v=""><i></i>Global structure</div>
+    </div>
+  </header>
+  <div id="cards" class="gut" hidden></div>
+
+  <div id="text" class="gut" aria-live="polite">
+    <p id="cap" hidden></p><p id="sub" hidden></p><p id="math" hidden></p><p id="cite" hidden></p>
+  </div>
+
+  <div id="poster" class="gut">
+    <h1>Mapping high-dimensional data</h1>
+    <p>From Pearson’s plane of closest fit to modern neighborhood and distance-based embeddings.</p>
+    <div class="row"><button class="go" id="start" type="button">Play the film</button><span class="note">About seven minutes, with sound. Space pauses; the arrow keys step.</span></div>
+    <p class="credit"></p>
+  </div>
+
+  <div id="intro" hidden><div><div id="intro-year"></div><div id="intro-name"></div></div></div>
+  <div id="hint" class="gut" hidden>Click or press the right arrow to continue</div>
+  <div id="end" hidden><div class="gut"><h2>Explore the maps, implementation and benchmark results.</h2><p>Project page: jacobgil.github.io/anchormap</p><button class="go" id="again" type="button">Watch again</button><p class="credit"></p></div></div>
+  <div id="nogl" hidden><p class="gut">This film needs WebGL, which this browser has switched off.</p></div>
+
+  <nav id="bar" class="gut" aria-label="Film controls">
+    <button id="prev" type="button" aria-label="Previous step">Back</button>
+    <button id="play" type="button" aria-pressed="false">Play</button>
+    <button id="next" type="button" aria-label="Next step">Next</button>
+    <div id="chapters" role="group" aria-label="Chapters"></div>
+    <button id="mode" class="wide" type="button">Plays by itself</button>
+    <button id="music" type="button" title="Switch to the next piece of music">Music</button>
+    <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  </nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="gl.js"></script>
+<script src="audio.js"></script>
+<script src="engine.js"></script>
+<script src="chart.js"></script>
+<script src="s0_brain.js"></script>
+<script src="s0b_terms.js"></script>
+<script src="s1_pca.js"></script>
+<script src="s3_tsne.js"></script>
+<script src="s4_umap.js"></script>
+<script src="core.js"></script>
+<script src="s5_anchor.js"></script>
+<script src="s6_bio.js"></script>
+<script src="bench_data.js"></script>
+<script src="s7_bench.js"></script>
+<script src="script.js"></script>
+<script>
+  F.loadIntro().then(F.boot, (e) => { document.getElementById('nogl').hidden = false; document.querySelector('#nogl p').textContent = 'The film could not load its data.'; });
+</script>
+</body>
+</html>
