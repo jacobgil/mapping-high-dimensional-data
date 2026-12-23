@@ -67,7 +67,7 @@
       ['Now compare the embedding with sampling locations.', 'For some populations, sampling location is a useful reference for ancestry; for others, migration and admixture make that comparison less direct. The animation connects the two displays. Its paths are not migration routes.'],
       ['Geography was not used to fit the embedding.', 'For the selected 16 populations, the displayed score compares the ordering of distances between population centers on the map with great-circle distances on the globe. Rotation and reflection align the display but do not change that score.']],
     bench: [
-      ['We now compare methods across 71 datasets. Each point represents one method on one dataset.', 'Farther right means more of the original nearest neighbors remain neighbors on the map. Higher means stronger agreement in the ordering of pairwise distances.'],
+      ['We now compare methods across 179 datasets. Each point represents one method on one dataset.', 'Farther right means more of the original nearest neighbors remain neighbors on the map. Higher means stronger agreement in the ordering of pairwise distances.'],
       ['PCA and t-SNE illustrate different priorities.', 'The larger symbols show their mean scores across datasets; the smaller symbols show how much performance varies from one dataset to another.'],
       ['Add the other methods, using the same evaluation for each.', 'The boundary connects average results for which improving one score requires giving up some of the other.'],
       ['Now add AnchorMap.', 'Its position shows the balance it achieves between neighborhood retention and distance ordering. The labels give the measured averages.'],

@@ -1,4 +1,4 @@
-// The scoreboard: 13 methods on the 71 public benchmark data sets (numbers in bench_data.js). Local = neighbours kept (LCMC),
+// The scoreboard: 13 methods on the 179 public benchmark data sets (numbers in bench_data.js). Local = neighbours kept (LCMC),
 // global = rank correlation of distances. Then the time to map MNIST, quality against time, and a million points.
 (function () {
   const F = window.F, { seg, ease } = F, GOLD = '#ffe9a6', GREY = '#9aa9c4';
@@ -6,15 +6,17 @@
   // where each method's name sits next to its average: [dx, dy, align]
   const TAG = { PCA: [22, 0, 'left'], 't-SNE': [22, 6, 'left'], UMAP: [-20, 6, 'right'], PaCMAP: [-12, 0, 'right'], TriMap: [-12, -6, 'right'], DREAMS: [12, 0, 'left'], LocalMAP: [-12, -10, 'right'], UMATO: [12, -8, 'left'], PHATE: [-12, 4, 'right'], 'cuML UMAP': [4, 20, 'center'], 'cuML t-SNE': [12, 10, 'left'], 'TorchDR UMAP': [12, -8, 'left'], AnchorMap: [-26, -4, 'right'] };
   const TIME_OF = { 't-SNE (openTSNE)': 't-SNE' };
+  let NS = 0;                                                               // number of data sets
 
   F.film.add({
     id: 'bench', label: 'The scoreboard', short: 'Scores', year: '', color: GOLD, mood: 'quiet',
     init(S) {
       const B = F.BENCH, M = B.methods, st = { on: [0, 0, 0], cond: 0, zoom: 0, front: 0, gain: 0, names: 0, sc: 1, race: -1, tp: 0, mil: 0, k: 1, M };
+      NS = M[0].l.length;
       for (const m of M) { m.L = mean(m.l); m.G = mean(m.g); }
       st.groups = [0, 1, 2].map((g) => {
-        const ms = M.filter((m) => m.group === g), n = ms.length * 71, r = F.rng(11 + g), c0 = new Float32Array(n * 3), dl = new Float32Array(n), jit = new Float32Array(n * 3), pos = new Float32Array(n * 3), src = [];
-        ms.forEach((m, a) => { const col = F.hex(m.color); for (let s = 0; s < 71; s++) { const i = a * 71 + s; c0.set(col, i * 3); dl[i] = r(); jit.set([r.normal(), r.normal(), 0.3 + r() * 0.7], i * 3); src.push([m, s]); } });
+        const ms = M.filter((m) => m.group === g), n = ms.length * NS, r = F.rng(11 + g), c0 = new Float32Array(n * 3), dl = new Float32Array(n), jit = new Float32Array(n * 3), pos = new Float32Array(n * 3), src = [];
+        ms.forEach((m, a) => { const col = F.hex(m.color); for (let s = 0; s < NS; s++) { const i = a * NS + s; c0.set(col, i * 3); dl[i] = r(); jit.set([r.normal(), r.normal(), 0.3 + r() * 0.7], i * 3); src.push([m, s]); } });
         const cloud = S.make(new F.Cloud(S.world)); cloud.set({ a0: pos, a1: pos, c0, c1: c0, dl, dynamic: true });
         return { n, jit, pos, src, cloud };
       });
@@ -22,8 +24,8 @@
       st.stair = (ms) => ms.filter((m) => !ms.some((o) => o !== m && o.L >= m.L && o.G >= m.G)).sort((a, b) => a.L - b.L);
       st.old = st.stair(M.filter((m) => m.group < 2)); st.now = st.stair(M);
       { const a = M.find((m) => m.group === 2), o = M.filter((m) => m !== a); let lead = 0, behind = 0;     // dataset by dataset, against every other method
-        for (let s = 0; s < 71; s++) { if (o.some((m) => m.l[s] > a.l[s] && m.g[s] > a.g[s])) behind++; else if (o.every((m) => a.l[s] >= m.l[s] && a.g[s] >= m.g[s])) lead++; }
-        st.count = { lead, behind, trade: 71 - lead - behind }; st.tally = 0; }
+        for (let s = 0; s < NS; s++) { if (o.some((m) => m.l[s] > a.l[s] && m.g[s] > a.g[s])) behind++; else if (o.every((m) => a.l[s] >= m.l[s] && a.g[s] >= m.g[s])) lead++; }
+        st.count = { lead, behind, trade: NS - lead - behind }; st.tally = 0; }
       // a large cloud for the last beat: points streaming in from all around onto a map of nested islands
       { const n = 42000, r = F.rng(5), a0 = new Float32Array(n * 3), a1 = new Float32Array(n * 3), c0 = new Float32Array(n * 3), dl = new Float32Array(n), HU = ['#37e0ff', '#ff5cc8', '#8dff6a', '#ffe9a6', '#b08bff', '#ff8a4a'].map(F.hex);
         const big = Array.from({ length: 6 }, (_, i) => [Math.cos(i * 1.047 + 0.4) * 1.75, Math.sin(i * 1.047 + 0.4) * 0.8]), sub = big.map((b) => Array.from({ length: 5 }, () => [b[0] + r.normal() * 0.34, b[1] + r.normal() * 0.2, 0.04 + r() * 0.09]));
@@ -36,12 +38,12 @@
     },
     beats: [
       {
-        dur: 6.5, cap: '71 data sets, each mapped by PCA and by t-SNE.', sub: 'Each dot is one data set. Farther right means more true neighbours kept; higher means more true distances kept. These are PCA and t-SNE.',
+        dur: 6.5, cap: '179 data sets, each mapped by PCA and by t-SNE.', sub: 'Each dot is one data set. Farther right means more true neighbours kept; higher means more true distances kept. These are PCA and t-SNE.',
         on(st, S, quiet) { Object.assign(st, { on: [0, 0, 0], cond: 0, zoom: 0, front: 0, gain: 0, names: 0, sc: 1, race: -1, tp: 0, mil: 0, k: quiet ? 1 : 0.04 }); if (!quiet) F.sfx.whoosh(1.6); },
         tick(st, u) { st.on[0] = ease(seg(u, 0.05, 0.6)); },
       },
       {
-        dur: 6, cap: 'On average, PCA is good on distances and t-SNE on neighbours.', sub: 'The two clusters are their averages over the 71 data sets.',
+        dur: 6, cap: 'On average, PCA is good on distances and t-SNE on neighbours.', sub: 'The two clusters are their averages over the 179 data sets.',
         on(st) { st.on = [1, 0, 0]; st.front = 0; st.gain = 0; },
         tick(st, u, S, dt) { st.cond = ease(seg(u, 0.05, 0.45)); st.zoom = ease(seg(u, 0.4, 0.85)); st.names = ease(seg(u, 0.75, 1)); if (dt && u > 0.4 && !st.s1) { st.s1 = 1; F.sfx.whoosh(1.2); } },
       },
@@ -51,12 +53,12 @@
         tick(st, u) { st.on[1] = ease(seg(u, 0.03, 0.45)); st.front = ease(seg(u, 0.5, 0.85)); },
       },
       {
-        dur: 7.5, cap: 'AnchorMap is above and to the right of it.', sub: 'Averaged over the 71 data sets it keeps more neighbours than t-SNE (0.49 against 0.47) and more of the distances than PCA (0.78 against 0.69).',
+        dur: 7.5, cap: 'AnchorMap is above and to the right of it.', sub: 'Averaged over the 179 data sets it keeps more neighbours than t-SNE (0.45 against 0.43) and more of the distances than PCA (0.78 against 0.69).',
         on(st, S, quiet) { st.on = [1, 1, 0]; st.cond = 1; st.zoom = 1; st.names = 1; st.front = 1; if (!quiet) F.sfx.braam(); },
         tick(st, u, S, dt) { st.on[2] = ease(seg(u, 0.08, 0.4)); st.gain = ease(seg(u, 0.4, 0.75)); if (dt && u > 0.4 && !st.s3) { st.s3 = 1; F.sfx.lock(); } },
       },
       {
-        dur: 7, cap: 'On none of the 71 data sets does another method beat AnchorMap on both measures.', sub: 'Every data set again, one dot for each method.',
+        dur: 7, cap: 'Averages can hide individual losses.', sub: 'Every data set again, one dot for each method.',
         on(st, S, quiet) { st.on = [1, 1, 1]; st.front = 0; st.sc = 1; st.race = -1; if (!quiet) F.sfx.whoosh(1.8); },
         tick(st, u) { st.gain = 1 - ease(seg(u, 0, 0.15)); st.names = 1 - ease(seg(u, 0, 0.15)); st.zoom = 1 - ease(seg(u, 0.1, 0.5)); st.cond = 1 - ease(seg(u, 0.3, 0.8)); st.tally = ease(seg(u, 0.7, 0.9)); },
       },
@@ -71,7 +73,7 @@
         tick(st, u) { st.tp = ease(seg(u, 0.03, 0.4)); },
       },
       {
-        dur: 8, cap: 'A million points take 10.8 seconds.', sub: 'On one graphics card. The picture is an illustration, not that map.', big: true,
+        dur: 8, cap: 'A million points take 14.4 seconds.', sub: 'On one graphics card. The picture is an illustration, not that map.', big: true,
         on(st, S, quiet) { st.sc = 0; st.race = -1; st.tp = 0; st.k = quiet ? 1 : 0.03; if (!quiet) F.sfx.braam(); },
         tick(st, u) { st.mil = seg(u, 0.03, 0.8); },
       },
@@ -111,7 +113,7 @@
         }
       }
       if (st.tally > 0.01 && st.sc > 0.01) { const q = st.count, y = small ? -1.78 : -1.72;
-        S.label(`Of 71 datasets, AnchorMap is ahead of every other method on both scores on ${q.lead}, behind another method on both on ${q.behind},`, [0, 0, y], '#ffffff', { size: small ? 11 : 14, align: 'center', alpha: st.tally * st.sc, halo: true });
+        S.label(`Of ${NS} datasets, AnchorMap is ahead of every other method on both scores on ${q.lead}, behind another method on both on ${q.behind},`, [0, 0, y], '#ffffff', { size: small ? 11 : 14, align: 'center', alpha: st.tally * st.sc, halo: true });
         S.label(`and on ${q.trade} it is ahead on one score and behind on the other against at least one method.`, [0, 0, y], '#ffffff', { size: small ? 11 : 14, align: 'center', dy: small ? 15 : 19, alpha: st.tally * st.sc, halo: true }); }
       if (st.race >= 0) {                                                     // the race: one bar per library, growing with the clock until it has finished
         const T = F.BENCH.mnist.slice().reverse(), rh = (small ? 25 : 34) * z, w = Math.min(S.W - 36 * z, 760 * z), xl = (S.W - w) / 2, top = S.H * (small ? 0.2 : 0.17), nameW = (small ? 150 : 230) * z, bw = w - nameW - (small ? 58 : 76) * z, a = Math.min(1, st.race * 4 + 0.15);
@@ -155,10 +157,10 @@
         c.globalAlpha = 1;
       }
       if (st.mil > 0) {                                                       // measured fits
-        const PTS = [[1e5, 1.67], [3e5, 4.31], [1e6, 10.81]], u = Math.min(1, st.mil / 0.92), w = Math.min(S.W - 60 * z, 520 * z), h = (small ? 90 : 130) * z, xl = (S.W - w) / 2, yb = S.H * (small ? 0.2 : 0.14) + h, X = (n) => xl + w * n / 1.05e6, Y = (t) => yb - h * t / 12;
+        const PTS = [[1e5, 1.4], [3e5, 4.8], [1e6, 14.4]], u = Math.min(1, st.mil / 0.92), w = Math.min(S.W - 60 * z, 520 * z), h = (small ? 90 : 130) * z, xl = (S.W - w) / 2, yb = S.H * (small ? 0.2 : 0.14) + h, X = (n) => xl + w * n / 1.05e6, Y = (t) => yb - h * t / 16;
         c.globalAlpha = 0.8; c.fillStyle = 'rgba(2,6,14,0.82)'; c.fillRect(xl - 46 * z, yb - h - 22 * z, w + 150 * z, h + 82 * z); c.globalAlpha = 1;
         c.strokeStyle = '#8fa0bb'; c.lineWidth = z; c.beginPath(); c.moveTo(xl, yb - h); c.lineTo(xl, yb); c.lineTo(xl + w, yb); c.stroke();
-        c.textBaseline = 'middle'; font(11, true); c.fillStyle = '#aab6cb'; c.textAlign = 'right'; for (const t of [0, 4, 8, 12]) c.fillText(`${t} s`, xl - 7 * z, Y(t)); c.textAlign = 'center'; for (const n of [1e5, 3e5, 1e6]) c.fillText(n.toLocaleString('en-US'), X(n), yb + 12 * z);
+        c.textBaseline = 'middle'; font(11, true); c.fillStyle = '#aab6cb'; c.textAlign = 'right'; for (const t of [0, 4, 8, 12, 16]) c.fillText(`${t} s`, xl - 7 * z, Y(t)); c.textAlign = 'center'; for (const n of [1e5, 3e5, 1e6]) c.fillText(n.toLocaleString('en-US'), X(n), yb + 12 * z);
         const nNow = 1e6 * ease(u); c.strokeStyle = GOLD; c.lineWidth = 2 * z; c.beginPath(); c.moveTo(X(PTS[0][0]), Y(PTS[0][1]));
         for (let i = 1; i < PTS.length; i++) { const [n0, t0] = PTS[i - 1], [n1, t1] = PTS[i], k = Math.max(0, Math.min(1, (nNow - n0) / (n1 - n0))); if (k > 0) c.lineTo(X(n0 + (n1 - n0) * k), Y(t0 + (t1 - t0) * k)); } c.stroke();
         for (const [n, t] of PTS) if (nNow >= n) { c.fillStyle = GOLD; c.beginPath(); c.arc(X(n), Y(t), 4.5 * z, 0, 7); c.fill(); font(small ? 12 : 14, true, 600); c.fillStyle = '#ffffff'; c.textAlign = n > 5e5 ? 'right' : 'left'; c.fillText(`${t.toFixed(1)} s`, X(n) + (n > 5e5 ? -9 : 9) * z, Y(t) - 11 * z); }
