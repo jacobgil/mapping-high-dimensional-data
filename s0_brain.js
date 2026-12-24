@@ -45,7 +45,7 @@
     beats: [
       { dur: 1 },                                                           // the poster, before Play
       {
-        dur: 8, cap: 'To study the brain, researchers measure gene activity in thousands of individual cells.',
+        dur: 8, cap: 'Dimensionality reduction is used to visualize high-dimensional data, such as single-cell measurements from the brain.', sub: 'Here: gene activity in thousands of individual cells.',
         cite: 'Data: 15,603 single nuclei from human middle temporal gyrus. R. D. Hodge et al., Nature 573, 61 (2019); Allen Institute for Brain Science.',
         on(st, S, quiet) { Object.assign(st, { out: 0, grid: 0, row: 0, tbl: 0, m: 0, col: 0, chain: 0, nb: 0, grp: 0, a: 0, k: quiet ? 1 : 0.05 }); },
         tick(st, u) { st.out = ease(seg(u, 0.02, 0.3)) * (1 - ease(seg(u, 0.62, 0.8))); st.grid = ease(seg(u, 0.7, 0.95)); st.a = 0.5 * st.grid; },
@@ -56,7 +56,7 @@
         tick(st, u) { st.row = ease(seg(u, 0.04, 0.28)); st.tbl = ease(seg(u, 0.42, 0.7)); },
       },
       {
-        dur: 10, cap: 'Dimensionality reduction replaces each long list of measurements with fewer coordinates.', sub: 'For a map, we choose two: one horizontal and one vertical.',
+        dur: 10, cap: 'Dimensionality reduction replaces each long list with fewer coordinates.', sub: 'For a map, we choose two: one horizontal and one vertical.',
         on(st, S, quiet) { Object.assign(st, { out: 0, grid: 1, row: 1, tbl: 1, nb: 0, grp: 0 }); if (!quiet) F.sfx.whoosh(1.2); },
         tick(st, u) { st.tbl = 1 - ease(seg(u, 0.05, 0.3)); st.row = 1 - ease(seg(u, 0.2, 0.4)); st.chain = ease(seg(u, 0.05, 0.25)); st.m = seg(u, 0.3, 0.8); st.a = 0.5 + 0.4 * ease(seg(u, 0.3, 0.6)); st.col = ease(seg(u, 0.8, 1)); },
       },

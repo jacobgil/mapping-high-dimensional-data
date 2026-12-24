@@ -7,9 +7,9 @@
   const P = F._pca || {};
   const T = {
     open: [null,
-      ['To study the brain, researchers measure gene activity in thousands of individual cells.', ''],
+      ['Dimensionality reduction is used to visualize high-dimensional data, such as single-cell measurements from the brain.', 'Here: gene activity in thousands of individual cells.'],
       ['Each cell is described by thousands of numbers.', 'Each measured gene adds a dimension to that description.'],
-      ['Dimensionality reduction replaces each long list of measurements with fewer coordinates.', 'For a map, we choose two: one horizontal and one vertical.'],
+      ['Dimensionality reduction replaces each long list with fewer coordinates.', 'For a map, we choose two: one horizontal and one vertical.'],
       ['The challenge is deciding which relationships to preserve.', 'Reducing thousands of dimensions to two can change who appears nearby and how far apart groups appear.'],
       ['We want similar cells to remain neighbors, while also preserving relationships between groups.', 'To understand how different methods approach this problem, we\u2019ll start with a simpler dataset.']],
     terms: [
